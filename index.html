@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SKY TYCOON ULTIMATE - UP PIXEL STUDIO</title>
+    <style>
+        :root {
+            --primary: #020617; --secondary: #0f172a; --accent: #38bdf8;
+            --success: #22c55e; --danger: #ef4444; --warning: #f59e0b;
+            --text-main: #f8fafc; --text-dim: #94a3b8; --gold: #fbbf24;
+            --purple: #a855f7; --company-color: #38bdf8;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Inter', 'Segoe UI', sans-serif; }
+        body { background-color: var(--primary); color: var(--text-main); margin: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* MENU INICIAL MASSIVO */
+        #startup-menu {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #1e293b 0%, #020617 100%);
+            z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .setup-card {
+            background: rgba(15, 23, 42, 0.95); border: 2px solid var(--accent);
+            border-radius: 25px; padding: 40px; width: 100%; max-width: 500px;
+            box-shadow: 0 0 80px rgba(56, 189, 248, 0.3); text-align: center;
+        }
+
+        /* HEADER E HUD */
+        header { background: var(--secondary); padding: 15px; border-bottom: 4px solid var(--company-color); display: flex; justify-content: space-between; align-items: center; }
+        #main-hud { display: grid; grid-template-columns: repeat(4, 1fr); background: #000; padding: 10px; gap: 8px; border-bottom: 1px solid #1e293b; }
+        .hud-box { background: #1e293b; padding: 10px; border-radius: 8px; text-align: center; border: 1px solid #334155; }
+        .hud-label { font-size: 0.6rem; color: var(--text-dim); text-transform: uppercase; display: block; }
+        .hud-val { font-size: 0.9rem; font-weight: bold; color: var(--success); }
+
+        /* TELAS */
+        #main-game-wrapper { display: none; flex-direction: column; height: 100vh; }
+        .main-content { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 100px; }
+        .screen { display: none; }
+        .active-screen { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* RADAR GEOGRÁFICO (NOVO) */
+        #radar-display {
+            width: 100%; height: 220px; background: #000; border-radius: 15px;
+            border: 2px solid #1e293b; position: relative; margin-bottom: 20px;
+            overflow: hidden; display: flex; align-items: center; justify-content: center;
+            background-image: radial-gradient(circle, #1e293b 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+        .radar-line { position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 1px solid rgba(56, 189, 248, 0.1); }
+
+        /* CARDS E BOTÕES */
+        .card { background: #1e293b; border-radius: 15px; padding: 20px; margin-bottom: 15px; border: 1px solid #334155; }
+        button { width: 100%; padding: 15px; border-radius: 10px; border: none; font-weight: 800; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        .btn-blue { background: var(--company-color); color: #000; }
+        .btn-green { background: var(--success); color: white; }
+        .btn-red { background: var(--danger); color: white; }
+        .btn-outline { background: transparent; border: 2px solid var(--company-color); color: var(--company-color); }
+        
+        /* NAV */
+        nav { position: fixed; bottom: 0; width: 100%; height: 80px; background: #0f172a; display: grid; grid-template-columns: repeat(7, 1fr); border-top: 2px solid var(--company-color); }
+        .nav-btn { background: none; border: none; color: var(--text-dim); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.6rem; }
+        .nav-btn.active { color: var(--company-color); background: rgba(255,255,255,0.05); }
+
+        /* LOGS */
+        #log-container { height: 150px; overflow-y: auto; background: #000; padding: 10px; border-radius: 10px; font-size: 0.75rem; border: 1px solid #334155; }
+        .log-item { padding: 5px; border-bottom: 1px solid #111; border-left: 2px solid var(--company-color); margin-bottom: 4px; padding-left: 8px; }
+
+        input, select { width: 100%; padding: 12px; border-radius: 8px; background: #020617; border: 1px solid #334155; color: white; margin-top: 5px; }
+        .progress-bg { background: #000; height: 8px; border-radius: 4px; margin: 10px 0; }
+        .progress-fill { height: 100%; background: var(--company-color); border-radius: 4px; transition: width 0.5s; }
+    </style>
+</head>
+<body>
+
+<div id="startup-menu">
+    <div class="setup-card">
+        <h1 style="color: var(--accent); margin-bottom: 5px;">SKY TYCOON</h1>
+        <p style="font-size: 0.7rem; letter-spacing: 2px; color: var(--gold);">UP PIXEL STUDIO</p>
+        <div style="text-align: left; margin-top: 25px;">
+            <label>NOME DA COMPANHIA</label>
+            <input type="text" id="set-name" placeholder="Ex: AeroPixel">
+            <label style="margin-top: 15px; display: block;">SLOGAN</label>
+            <input type="text" id="set-slogan" placeholder="Ex: Conectando Mundos">
+            <label style="margin-top: 15px; display: block;">COR DA MARCA</label>
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <div onclick="game.updateColor('#38bdf8', this)" style="background:#38bdf8; width:35px; height:35px; border-radius:50%; border:2px solid white;"></div>
+                <div onclick="game.updateColor('#22c55e', this)" style="background:#22c55e; width:35px; height:35px; border-radius:50%;"></div>
+                <div onclick="game.updateColor('#f59e0b', this)" style="background:#f59e0b; width:35px; height:35px; border-radius:50%;"></div>
+                <div onclick="game.updateColor('#ef4444', this)" style="background:#ef4444; width:35px; height:35px; border-radius:50%;"></div>
+            </div>
+        </div>
+        <button class="btn-green" style="margin-top: 30px;" onclick="game.start()">INICIAR CARREIRA</button>
+    </div>
+</div>
+
+<div id="main-game-wrapper">
+    <header>
+        <div><b id="ui-name">NOME</b><br><small id="ui-slogan" style="color:var(--text-dim)"></small></div>
+        <div id="clock" style="font-family: monospace; color: var(--accent);">DIA 1 - 08:00</div>
+    </header>
+
+    <div id="main-hud">
+        <div class="hud-box"><span class="hud-label">CAIXA</span><span class="hud-val" id="h-cash">$60,000</span></div>
+        <div class="hud-box"><span class="hud-label">FUEL</span><span class="hud-val" id="h-fuel" style="color:var(--warning)">12k L</span></div>
+        <div class="hud-box"><span class="hud-label">XP</span><span class="hud-val" id="h-xp" style="color:var(--purple)">0</span></div>
+        <div class="hud-box"><span class="hud-label">PRESTÍGIO</span><span class="hud-val" id="h-prestige" style="color:var(--gold)">0</span></div>
+    </div>
+
+    <div class="main-content">
+        <div id="scr-dash" class="screen active-screen">
+            <div id="radar-display">
+                <div class="radar-line" style="width: 80%; height: 80%;"></div>
+                <div class="radar-line" style="width: 50%; height: 50%;"></div>
+                <div id="radar-nodes" style="width: 100%; height: 100%; position: relative;"></div>
+                <div style="position: absolute; color: var(--accent); font-size: 0.6rem; bottom: 10px; left: 10px;">RADAR DE TRÁFEGO ATIVO</div>
+            </div>
+            <div class="card">
+                <h3>📍 Seleção de Hub</h3>
+                <select id="hub-sel" onchange="game.setHub(this.value)">
+                    <option value="">Escolha uma Base...</option>
+                    <option value="GRU">São Paulo (GRU)</option>
+                    <option value="JFK">New York (JFK)</option>
+                    <option value="LHR">London (LHR)</option>
+                    <option value="DXB">Dubai (DXB)</option>
+                    <option value="HND">Tokyo (HND)</option>
+                </select>
+            </div>
+            <div id="log-container"></div>
+        </div>
+
+        <div id="scr-shop" class="screen">
+            <h3>🛒 Mercado de Aeronaves</h3>
+            <div id="market-list"></div>
+        </div>
+
+        <div id="scr-fleet" class="screen">
+            <div id="active-flights"></div>
+            <hr style="border: 0; border-top: 1px solid #334155; margin: 20px 0;">
+            <div id="fleet-list"></div>
+        </div>
+
+        <div id="scr-staff" class="screen">
+            <div class="card">
+                <h3>👥 Gerenciamento de Pessoal</h3>
+                <p>Pilotos: <b id="val-pilotos">1</b> <button onclick="game.hire(1)" class="btn-blue">Contratar ($2k)</button></p>
+                <p>Comissários: <b id="val-staff">2</b> <button onclick="game.hire(2)" class="btn-blue">Contratar ($1k)</button></p>
+            </div>
+        </div>
+
+        <div id="scr-stocks" class="screen">
+            <div class="card" style="text-align: center;">
+                <h3>📈 Bolsa de Valores</h3>
+                <h1 id="stock-val" style="font-size: 3rem;">$10.00</h1>
+                <p>Suas Ações: <b id="my-stocks">0</b></p>
+                <button class="btn-green" onclick="game.buyStock()">Comprar 10x</button>
+                <button class="btn-red" onclick="game.sellStock()">Vender Tudo</button>
+            </div>
+        </div>
+
+        <div id="scr-rank" class="screen">
+            <div class="card"><h3>🏆 Melhores do Mundo</h3><div id="rank-ui"></div></div>
+        </div>
+
+        <div id="scr-rd" class="screen">
+            <div class="card">
+                <h3>⚙️ Infraestrutura e Crise</h3>
+                <button class="btn-outline" onclick="game.buyFuel(10000)">Comprar 10k L Fuel ($18k)</button>
+                <button class="btn-outline" onclick="game.takeLoan()">Empréstimo Emergencial ($50k)</button>
+                <button class="btn-outline" onclick="game.repairAll()">Manutenção da Frota ($10k)</button>
+            </div>
+        </div>
+    </div>
+
+    <nav>
+        <button class="nav-btn active" onclick="ui.nav('dash', this)"><span>🏠</span>Home</button>
+        <button class="nav-btn" onclick="ui.nav('shop', this)"><span>🛒</span>Loja</button>
+        <button class="nav-btn" onclick="ui.nav('fleet', this)"><span>✈️</span>Frota</button>
+        <button class="nav-btn" onclick="ui.nav('staff', this)"><span>👥</span>RH</button>
+        <button class="nav-btn" onclick="ui.nav('stocks', this)"><span>📈</span>Bolsa</button>
+        <button class="nav-btn" onclick="ui.nav('rank', this)"><span>🏆</span>Rank</button>
+        <button class="nav-btn" onclick="ui.nav('rd', this)"><span>⚙️</span>P&D</button>
+    </nav>
+</div>
+
+<script>
+const game = {
+    cash: 60000, fuel: 12000, prestige: 0, xp: 0,
+    pilotos: 1, staff: 2, food: 500,
+    day: 1, hour: 8, min: 0,
+    fleet: [], flights: [], currentHub: null,
+    stockVal: 10.0, myStocks: 0,
+    color: '#38bdf8',
+
+    aeroportos: {
+        "GRU": { name: "Guarulhos", x: 20, y: 70 },
+        "JFK": { name: "New York", x: 25, y: 30 },
+        "LHR": { name: "London", x: 45, y: 25 },
+        "DXB": { name: "Dubai", x: 60, y: 45 },
+        "HND": { name: "Tokyo", x: 85, y: 35 }
+    },
+
+    planes: [
+        { id: 'at7', name: 'ATR 72', price: 15000, seats: 70, fuel: 800, speed: 20 },
+        { id: 'e19', name: 'Embraer 190', price: 40000, seats: 110, fuel: 1400, speed: 35 },
+        { id: 'b73', name: 'Boeing 737', price: 110000, seats: 180, fuel: 3000, speed: 50 },
+        { id: 'a35', name: 'Airbus A350', price: 320000, seats: 350, fuel: 6500, speed: 85 }
+    ],
+
+    updateColor(c, el) {
+        this.color = c;
+        document.documentElement.style.setProperty('--company-color', c);
+        document.querySelectorAll('.color-dot').forEach(d => d.style.border = "none");
+        if(el) el.style.border = "2px solid white";
+    },
+
+    start() {
+        const n = document.getElementById('set-name').value;
+        const s = document.getElementById('set-slogan').value;
+        if(!n) return alert("Dê um nome!");
+        document.getElementById('ui-name').innerText = n.toUpperCase();
+        document.getElementById('ui-slogan').innerText = s || "UP Pixel Studio Partner";
+        document.getElementById('startup-menu').style.display = 'none';
+        document.getElementById('main-game-wrapper').style.display = 'flex';
+        this.init();
+    },
+
+    init() {
+        ui.renderMarket();
+        ui.renderRank();
+        setInterval(() => this.tick(), 1000);
+        setInterval(() => this.stocks(), 5000);
+        setInterval(() => this.checkCrises(), 20000);
+        ui.log("CEO Iniciado. Boa sorte!");
+    },
+
+    tick() {
+        this.min += 15;
+        if(this.min >= 60) { this.min = 0; this.hour++; }
+        if(this.hour >= 24) { this.hour = 0; this.day++; }
+        
+        // Custos operacionais
+        this.cash -= (this.pilotos * 50 + this.staff * 20) / 4;
+
+        this.updateFlights();
+        ui.updateHUD();
+        ui.drawRadar();
+    },
+
+    updateFlights() {
+        this.flights.forEach((f, i) => {
+            f.progress += f.step;
+            if(f.progress >= 100) this.land(i);
+        });
+        ui.renderFleet();
+    },
+
+    setHub(h) { this.currentHub = h; ui.log("Hub definido para " + h); ui.renderFleet(); },
+
+    buyPlane(id) {
+        const p = this.planes.find(x => x.id === id);
+        if(this.cash >= p.price) {
+            this.cash -= p.price;
+            this.fleet.push({ ...p, health: 100, uid: Math.random().toString(36).substr(2,5).toUpperCase() });
+            ui.log("Comprado: " + p.name);
+            ui.renderFleet();
+        }
+    },
+
+    startFlight(uid, dest) {
+        if(!this.currentHub || this.currentHub === dest) return alert("Rota Inválida!");
+        const pIdx = this.fleet.findIndex(p => p.uid === uid);
+        const p = this.fleet[pIdx];
+
+        if(this.fuel < p.fuel) return alert("Sem Fuel!");
+        if(this.pilotos < 1) return alert("Sem Pilotos!");
+
+        this.fuel -= p.fuel;
+        const dist = 50; // Simplificado
+        this.flights.push({ ...p, origin: this.currentHub, dest: dest, progress: 0, step: (100/(dist/p.speed)), reward: p.seats * 15 });
+        this.fleet.splice(pIdx, 1);
+        ui.renderFleet();
+        ui.log("Voo " + uid + " decolou!");
+    },
+
+    land(i) {
+        const f = this.flights[i];
+        this.cash += f.reward;
+        this.xp += 50;
+        this.prestige += 2;
+        this.fleet.push({ ...f, health: f.health - 5, progress: 0 });
+        this.flights.splice(i, 1);
+        ui.log("Voo " + f.uid + " pousou! +$" + f.reward);
+        ui.renderFleet();
+    },
+
+    // FUNÇÕES ADICIONAIS RECUPERADAS/NOVAS
+    stocks() {
+        this.stockVal += (Math.random() - 0.5);
+        if(this.stockVal < 1) this.stockVal = 1;
+        ui.updateStocks();
+    },
+    buyStock() { if(this.cash >= this.stockVal*10){ this.cash -= this.stockVal*10; this.myStocks+=10; } },
+    sellStock() { this.cash += this.myStocks*this.stockVal; this.myStocks=0; },
+    hire(t) { if(this.cash>=1000){ this.cash-=1000; if(t===1)this.pilotos++; else this.staff++; } },
+    buyFuel(a) { if(this.cash>=18000){ this.cash-=18000; this.fuel+=a; } },
+    takeLoan() { this.cash += 50000; ui.log("Empréstimo de $50k tomado."); },
+    repairAll() { this.fleet.forEach(p => p.health = 100); this.cash-=10000; ui.log("Manutenção geral feita."); },
+    
+    checkCrises() {
+        if(Math.random() > 0.8) {
+            const crises = ["Greve de Comissários (-$5k)", "Alta do Petróleo (-2k Fuel)", "Tempestade Global (Atrasos)"];
+            const c = crises[Math.floor(Math.random()*crises.length)];
+            ui.log("CRISE: " + c);
+            if(c.includes("Petróleo")) this.fuel -= 2000;
+            if(c.includes("Greve")) this.cash -= 5000;
+        }
+    }
+};
+
+const ui = {
+    nav(id, btn) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('scr-'+id).classList.add('active-screen');
+        btn.classList.add('active');
+    },
+    log(m) {
+        const el = document.getElementById('log-container');
+        el.innerHTML = `<div class="log-item"><b>[${game.hour}:${game.min}]</b> ${m}</div>` + el.innerHTML;
+    },
+    updateHUD() {
+        document.getElementById('h-cash').innerText = "$" + Math.floor(game.cash).toLocaleString();
+        document.getElementById('h-fuel').innerText = Math.floor(game.fuel).toLocaleString() + "L";
+        document.getElementById('h-xp').innerText = game.xp;
+        document.getElementById('h-prestige').innerText = game.prestige;
+        document.getElementById('val-pilotos').innerText = game.pilotos;
+        document.getElementById('val-staff').innerText = game.staff;
+        document.getElementById('clock').innerText = `DIA ${game.day} - ${String(game.hour).padStart(2,'0')}:${String(game.min).padStart(2,'0')}`;
+    },
+    updateStocks() {
+        document.getElementById('stock-val').innerText = "$" + game.stockVal.toFixed(2);
+        document.getElementById('my-stocks').innerText = game.myStocks;
+    },
+    drawRadar() {
+        const nodes = document.getElementById('radar-nodes');
+        nodes.innerHTML = "";
+        for(let k in game.aeroportos) {
+            let a = game.aeroportos[k];
+            nodes.innerHTML += `<div style="position:absolute; left:${a.x}%; top:${a.y}%; width:6px; height:6px; background:${game.currentHub===k?'var(--success)':'#444'}; border-radius:50%;"></div>`;
+        }
+        game.flights.forEach(f => {
+            const o = game.aeroportos[f.origin], d = game.aeroportos[f.dest];
+            const x = o.x + (d.x - o.x) * (f.progress/100), y = o.y + (d.y - o.y) * (f.progress/100);
+            nodes.innerHTML += `<div style="position:absolute; left:${x}%; top:${y}%; width:4px; height:4px; background:${game.color}; border-radius:50%; box-shadow:0 0 5px ${game.color}"></div>`;
+        });
+    },
+    renderMarket() {
+        document.getElementById('market-list').innerHTML = game.planes.map(p => `
+            <div class="card"><b>${p.name}</b><br><small>${p.seats} Lugares</small>
+            <button class="btn-blue" onclick="game.buyPlane('${p.id}')">Comprar $${p.price.toLocaleString()}</button></div>
+        `).join('');
+    },
+    renderFleet() {
+        const list = document.getElementById('fleet-list');
+        list.innerHTML = "<h4>Sua Frota no Hangar</h4>" + game.fleet.map(p => `
+            <div class="card">
+                <b>${p.name} (#${p.uid})</b> - HP: ${p.health}%
+                <select id="to-${p.uid}">${Object.keys(game.aeroportos).map(k=>`<option value="${k}">${k}</option>`).join('')}</select>
+                <button class="btn-green" onclick="game.startFlight('${p.uid}', document.getElementById('to-${p.uid}').value)">VOAR</button>
+            </div>
+        `).join('');
+
+        const act = document.getElementById('active-flights');
+        act.innerHTML = game.flights.length ? "<h4>Voos em Curso</h4>" : "";
+        act.innerHTML += game.flights.map(f => `
+            <div class="card">${f.origin} ➔ ${f.dest} (${Math.floor(f.progress)}%)
+            <div class="progress-bg"><div class="progress-fill" style="width:${f.progress}%"></div></div></div>
+        `).join('');
+    },
+    renderRank() {
+        document.getElementById('rank-ui').innerHTML = `<p>1. UP Pixel Studio - 50.000 pts</p><p>2. Você - ${game.xp} pts</p>`;
+    }
+};
+</script>
+</body>
+</html>
